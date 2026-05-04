@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projects — TaskFlow</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+<div class="app-layout">
+    <nav class="topbar">
+        <div class="topbar-logo"><span style="color:var(--accent)">⬡</span> TaskFlow <div class="logo-dot"></div></div>
+        <div class="topbar-spacer"></div>
+        <div class="nav-user" id="nav-user"></div>
+        <button class="logout-btn" onclick="handleLogout()">Sign out</button>
+    </nav>
+    <aside class="sidebar">
+        <div class="sidebar-label">Navigation</div>
+        <div class="sidebar-section">
+            <a href="/dashboard/" class="sidebar-link"><span class="icon">⬡</span> Dashboard</a>
+            <a href="/projects/" class="sidebar-link active"><span class="icon">◈</span> Projects</a>
+            <a href="/projects/?my=true" class="sidebar-link"><span class="icon">◦</span> My Tasks</a>
+        </div>
+        <div class="sidebar-spacer"></div>
+        <div class="sidebar-section admin-only">
+            <div class="sidebar-label">Admin</div>
+            <a href="/admin/" class="sidebar-link" target="_blank"><span class="icon">⚙</span> Django Admin</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Projects</h1>
+                <p class="page-subtitle">All your team projects in one place</p>
+            </div>
+            <button class="btn btn-primary" onclick="openModal()">+ New Project</button>
+        </div>
+
+        <div class="filters-bar">
+            <span class="filter-chip active" data-status="">All</span>
+            <span class="filter-chip" data-status="active">Active</span>
+            <span class="filter-chip" data-status="on_hold">On Hold</span>
+            <span class="filter-chip" data-status="completed">Completed</span>
+        </div>
+
+        <div id="projects-container">
+            <div class="loader"><div class="spinner"></div> Loading…</div>
+        </div>
+    </main>
+</div>
+
+<!-- Create Project Modal -->
+<div class="modal-overlay" id="modal">
+    <div class="modal">
+        <div class="modal-header">
+            <h2 class="modal-title">New Project</h2>
+            <button class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Project Name *</label>
+            <input type="text" id="proj-name" class="form-control" placeholder="e.g. Website Redesign">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea id="proj-desc" class="form-control" placeholder="What is this project about?"></textarea>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Status</label>
+                <select id="proj-status" class="form-control">
+                    <option value="active">Active</option>
+                    <option value="on_hold">On Hold</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Deadline</label>
+                <input type="date" id="proj-deadline" class="form-control">
+            </div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:8px">
+            <button class="btn btn-secondary" style="flex:1;justify-content:center" onclick="closeModal()">Cancel</button>
+            <button class="btn btn-primary" style="flex:2;justify-content:center" id="create-btn" onclick="createProject()">Create Project</button>
+        </div>
+    </div>
+</div>
+
+{% load static %}
+<script src="{% static 'js/api.js' %}"></script>
+<script>
+if (!requireAuth()) {}
+populateNav();
+
+let currentStatus = '';
+
+document.querySelectorAll('.filter-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+        document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        currentStatus = chip.dataset.status;
+        loadProjects();
+    });
+});
+
+async function loadProjects() {
+    const el = document.getElementById('projects-container');
+    el.innerHTML = `<div class="loader"><div class="spinner"></div> Loading…</div>`;
+
+    let url = '/projects/';
+    if (currentStatus) url += `?status=${currentStatus}`;
+
+    const res = await apiFetch(url);
+    if (!res || !res.ok) { el.innerHTML = '<p class="text-muted">Failed to load projects.</p>'; return; }
+
+    const data = await res.json();
+    const projects = data.results || data;
+
+    if (!projects.length) {
+        el.innerHTML = `<div class="empty-state"><div class="empty-icon">◈</div><div class="empty-title">No projects found</div><div class="empty-desc">Create your first project to get started</div></div>`;
+        return;
+    }
+
+    el.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px">
+        ${projects.map(p => `
+        <div class="card card-clickable" onclick="window.location.href='/projects/${p.id}/'">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px">
+                <div>
+                    <div style="font-family:var(--font-display);font-weight:700;font-size:16px;margin-bottom:4px">${p.name}</div>
+                    <div style="font-size:12px;color:var(--text-3);font-family:var(--font-mono)">by ${p.owner.username}</div>
+                </div>
+                ${statusBadge(p.status)}
+            </div>
+            <div style="color:var(--text-2);font-size:13px;margin-bottom:16px;line-height:1.5;min-height:40px">
+                ${p.description ? p.description.slice(0, 100) + (p.description.length > 100 ? '…' : '') : '<span style="color:var(--text-3);font-style:italic">No description</span>'}
+            </div>
+            <div style="margin-bottom:14px">
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                    <span style="font-size:12px;color:var(--text-3)">Progress</span>
+                    <span style="font-size:12px;font-family:var(--font-mono);color:var(--text-2)">${p.completed_task_count}/${p.task_count} tasks · ${p.progress}%</span>
+                </div>
+                <div class="progress-wrap"><div class="progress-bar" style="width:${p.progress}%"></div></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;font-size:12px;color:var(--text-3)">
+                <span>◈ ${p.member_count} members</span>
+                ${p.deadline ? `<span style="${new Date(p.deadline) < new Date() && p.status !== 'completed' ? 'color:var(--red)' : ''}">📅 ${formatDate(p.deadline)}</span>` : ''}
+                <span style="margin-left:auto;font-family:var(--font-mono)">${formatRelativeDate(p.updated_at)}</span>
+            </div>
+        </div>`).join('')}
+    </div>`;
+}
+
+function openModal() { document.getElementById('modal').classList.add('open'); }
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+async function createProject() {
+    const name = document.getElementById('proj-name').value.trim();
+    const description = document.getElementById('proj-desc').value.trim();
+    const status = document.getElementById('proj-status').value;
+    const deadline = document.getElementById('proj-deadline').value;
+
+    if (!name) { showToast('Project name is required', 'error'); return; }
+
+    const btn = document.getElementById('create-btn');
+    btn.disabled = true;
+    btn.textContent = 'Creating…';
+
+    const body = { name, description, status };
+    if (deadline) body.deadline = deadline;
+
+    const res = await apiFetch('/projects/', {
+        method: 'POST',
+        body: JSON.stringify(body),
+    });
+
+    if (res && res.ok) {
+        closeModal();
+        showToast('Project created!');
+        loadProjects();
+        document.getElementById('proj-name').value = '';
+        document.getElementById('proj-desc').value = '';
+        document.getElementById('proj-deadline').value = '';
+    } else {
+        const err = await res.json();
+        showToast(Object.values(err).flat().join(' ') || 'Failed to create project', 'error');
+    }
+    btn.disabled = false;
+    btn.textContent = 'Create Project';
+}
+
+function handleLogout() { auth.clear(); window.location.href = '/login/'; }
+
+// Close modal on overlay click
+document.getElementById('modal').addEventListener('click', e => {
+    if (e.target === document.getElementById('modal')) closeModal();
+});
+
+loadProjects();
+</script>
+</body>
+</html>

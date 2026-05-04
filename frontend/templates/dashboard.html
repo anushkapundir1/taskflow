@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — TaskFlow</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+<div class="app-layout">
+    <!-- Topbar -->
+    <nav class="topbar">
+        <div class="topbar-logo">
+            <span style="color:var(--accent)">⬡</span> TaskFlow
+            <div class="logo-dot"></div>
+        </div>
+        <div class="topbar-spacer"></div>
+        <div class="nav-user" id="nav-user"></div>
+        <button class="logout-btn" onclick="handleLogout()">Sign out</button>
+    </nav>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-label">Navigation</div>
+        <div class="sidebar-section">
+            <a href="/dashboard/" class="sidebar-link active">
+                <span class="icon">⬡</span> Dashboard
+            </a>
+            <a href="/projects/" class="sidebar-link">
+                <span class="icon">◈</span> Projects
+            </a>
+            <a href="/projects/?my=true" class="sidebar-link">
+                <span class="icon">◦</span> My Tasks
+            </a>
+        </div>
+        <div class="sidebar-label">Filters</div>
+        <div class="sidebar-section">
+            <a href="/projects/?filter=overdue" class="sidebar-link">
+                <span class="icon" style="color:var(--red)">⚠</span> Overdue
+            </a>
+            <a href="/projects/?filter=review" class="sidebar-link">
+                <span class="icon" style="color:var(--yellow)">◉</span> In Review
+            </a>
+        </div>
+        <div class="sidebar-spacer"></div>
+        <div class="sidebar-section admin-only">
+            <div class="sidebar-label">Admin</div>
+            <a href="/admin/" class="sidebar-link" target="_blank">
+                <span class="icon">⚙</span> Django Admin
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title" id="welcome-title">Good morning 👋</h1>
+                <p class="page-subtitle">Here's what's happening across your projects</p>
+            </div>
+            <a href="/projects/" class="btn btn-primary">+ New Project</a>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid" id="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total Tasks</div>
+                <div class="stat-value" id="stat-total">—</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">In Progress</div>
+                <div class="stat-value stat-accent" id="stat-progress">—</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Done</div>
+                <div class="stat-value stat-green" id="stat-done">—</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Overdue</div>
+                <div class="stat-value stat-red" id="stat-overdue">—</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">My Tasks</div>
+                <div class="stat-value stat-yellow" id="stat-mine">—</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">High Priority</div>
+                <div class="stat-value" id="stat-high" style="color:var(--purple)">—</div>
+            </div>
+        </div>
+
+        <!-- Recent Projects -->
+        <div class="section-title">Recent Projects</div>
+        <div id="projects-list">
+            <div class="loader"><div class="spinner"></div> Loading projects…</div>
+        </div>
+
+        <!-- My Tasks -->
+        <div class="section-title" style="margin-top:32px">My Assigned Tasks</div>
+        <div id="my-tasks-list">
+            <div class="loader"><div class="spinner"></div> Loading tasks…</div>
+        </div>
+    </main>
+</div>
+
+{% load static %}
+<script src="{% static 'js/api.js' %}"></script>
+<script>
+if (!requireAuth()) {}
+
+populateNav();
+
+const user = auth.getUser();
+const hour = new Date().getHours();
+const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+document.getElementById('welcome-title').textContent = `${greeting}, ${user.username} ${user.avatar || '👋'}`;
+
+async function loadDashboard() {
+    // Load stats
+    const statsRes = await apiFetch('/tasks/dashboard/');
+    if (statsRes && statsRes.ok) {
+        const s = await statsRes.json();
+        document.getElementById('stat-total').textContent = s.total;
+        document.getElementById('stat-progress').textContent = s.in_progress;
+        document.getElementById('stat-done').textContent = s.done;
+        document.getElementById('stat-overdue').textContent = s.overdue;
+        document.getElementById('stat-mine').textContent = s.my_tasks;
+        document.getElementById('stat-high').textContent = s.high_priority;
+    }
+
+    // Load projects
+    const projRes = await apiFetch('/projects/?limit=6');
+    if (projRes && projRes.ok) {
+        const data = await projRes.json();
+        const projects = data.results || data;
+        const el = document.getElementById('projects-list');
+        if (!projects.length) {
+            el.innerHTML = `<div class="empty-state"><div class="empty-icon">◈</div><div class="empty-title">No projects yet</div><div class="empty-desc">Create your first project to get started</div></div>`;
+        } else {
+            el.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px">
+                ${projects.slice(0, 6).map(p => `
+                <div class="card card-clickable" onclick="window.location.href='/projects/${p.id}/'">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+                        <div style="font-family:var(--font-display);font-weight:700;font-size:15px">${p.name}</div>
+                        ${statusBadge(p.status)}
+                    </div>
+                    <div style="color:var(--text-2);font-size:13px;margin-bottom:14px;line-height:1.5">${p.description ? p.description.slice(0,80)+'…' : 'No description'}</div>
+                    <div style="margin-bottom:8px">
+                        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+                            <span style="font-size:12px;color:var(--text-3)">Progress</span>
+                            <span style="font-size:12px;font-family:var(--font-mono)">${p.progress}%</span>
+                        </div>
+                        <div class="progress-wrap"><div class="progress-bar" style="width:${p.progress}%"></div></div>
+                    </div>
+                    <div style="display:flex;gap:12px;font-size:12px;color:var(--text-3)">
+                        <span>◦ ${p.task_count} tasks</span>
+                        <span>◈ ${p.member_count} members</span>
+                        ${p.deadline ? `<span>${new Date(p.deadline) < new Date() ? '<span style="color:var(--red)">⚠ Overdue</span>' : '📅 ' + formatDate(p.deadline)}</span>` : ''}
+                    </div>
+                </div>`).join('')}
+            </div>`;
+        }
+    }
+
+    // Load my tasks
+    const tasksRes = await apiFetch('/tasks/?assigned_to=me&limit=8');
+    if (tasksRes && tasksRes.ok) {
+        const data = await tasksRes.json();
+        const tasks = data.results || data;
+        const el = document.getElementById('my-tasks-list');
+        if (!tasks.length) {
+            el.innerHTML = `<div class="empty-state" style="padding:32px"><div class="empty-icon">✓</div><div class="empty-title">No tasks assigned to you</div></div>`;
+        } else {
+            el.innerHTML = `<div class="card" style="padding:0;overflow:hidden">
+                <div class="table-wrap"><table>
+                    <thead><tr>
+                        <th>Task</th><th>Project</th><th>Priority</th><th>Status</th><th>Due</th>
+                    </tr></thead>
+                    <tbody>
+                        ${tasks.map(t => `
+                        <tr onclick="window.location.href='/projects/${t.project}/'" style="cursor:pointer">
+                            <td><span style="font-weight:500">${t.title}</span>${t.is_overdue ? ' <span class="overdue-text" style="font-size:11px">● overdue</span>' : ''}</td>
+                            <td class="text-muted mono" style="font-size:12px">#${t.project}</td>
+                            <td>${priorityBadge(t.priority)}</td>
+                            <td>${statusBadge(t.status)}</td>
+                            <td class="${t.is_overdue ? 'overdue-text' : 'text-muted'}" style="font-size:12px;font-family:var(--font-mono)">${formatDate(t.due_date)}</td>
+                        </tr>`).join('')}
+                    </tbody>
+                </table></div>
+            </div>`;
+        }
+    }
+}
+
+function handleLogout() {
+    auth.clear();
+    window.location.href = '/login/';
+}
+
+loadDashboard();
+</script>
+</body>
+</html>
