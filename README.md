@@ -1,183 +1,346 @@
-============================================================
-  TASKFLOW — Team Task Manager
-  Full-Stack Web Application
-============================================================
+# 🚀 TASKFLOW — Team Task Manager
 
-TECH STACK
-----------
-Backend  : Django 4.2 + Django REST Framework + SimpleJWT
-Frontend : Vanilla HTML, CSS, JavaScript (no framework)
-Database : SQLite (local) / PostgreSQL (Railway deployment)
-Auth     : JWT (JSON Web Tokens)
-Deploy   : Railway
+> A full-stack team collaboration and productivity platform built with **Django REST Framework**, **JWT Authentication**, and a polished **Vanilla JavaScript frontend**.
 
-------------------------------------------------------------
-FEATURES
-------------------------------------------------------------
+---
 
-AUTHENTICATION
-- User Signup & Login with JWT tokens
-- Role-based access: Admin / Member
-- Token refresh handled automatically
+# 📌 Overview
 
-PROJECTS
-- Create, view, edit projects
-- Project status: Active, On Hold, Completed, Archived
-- Set deadlines with overdue detection
-- Progress tracking (% based on completed tasks)
-- Add/remove team members with roles
+TASKFLOW is a modern project and task management web application designed for teams to:
 
-TASKS
-- Full CRUD on tasks
-- Kanban board view (To Do / In Progress / In Review / Done)
-- List view with sortable columns
-- Priority levels: Low / Medium / High / Critical
-- Assign tasks to team members
-- Due dates with overdue highlighting
-- Comment threads on each task
+* Manage projects efficiently
+* Track tasks visually using Kanban boards
+* Monitor deadlines and progress
+* Collaborate with team members
+* Enforce role-based permissions
+* Deploy seamlessly to cloud platforms like Railway
 
-DASHBOARD
-- Live stats: total, in progress, done, overdue, mine, high priority
-- Recent projects with progress bars
-- My assigned tasks table
+---
 
-ROLE-BASED ACCESS CONTROL
-- Admin: full access to all projects, tasks, users
-- Member: access to own projects only
-- Project Admin: can manage members and all tasks
-- Task Owner: can update any field
-- Assigned Member: can update task status only
+# 🛠 Tech Stack
 
-REST API ENDPOINTS
-------------------
-POST   /api/auth/register/              — Register
-POST   /api/auth/login/                 — Login (returns JWT)
-GET    /api/auth/profile/               — Get current user
-GET    /api/auth/users/                 — List all users (for assignment)
-POST   /api/auth/token/refresh/         — Refresh JWT
+| Category       | Technology             |
+| -------------- | ---------------------- |
+| Backend        | Django 4.2             |
+| API Framework  | Django REST Framework  |
+| Authentication | SimpleJWT (JWT Tokens) |
+| Frontend       | HTML, CSS, JavaScript  |
+| Database       | SQLite / PostgreSQL    |
+| Deployment     | Railway                |
 
-GET    /api/projects/                   — List projects
-POST   /api/projects/                   — Create project
-GET    /api/projects/{id}/              — Get project detail
-PATCH  /api/projects/{id}/             — Update project
-DELETE /api/projects/{id}/             — Delete project
-POST   /api/projects/{id}/add-member/  — Add member to project
-DELETE /api/projects/{id}/remove-member/{uid}/ — Remove member
-GET    /api/projects/{id}/members/     — List project members
+---
 
-GET    /api/tasks/                      — List tasks (filterable)
-POST   /api/tasks/                      — Create task
-GET    /api/tasks/{id}/                 — Get task detail
-PATCH  /api/tasks/{id}/                — Update task
-DELETE /api/tasks/{id}/                — Delete task
-POST   /api/tasks/{id}/comments/       — Add comment
-GET    /api/tasks/dashboard/           — Dashboard stats
+# ✨ Core Features
 
-Query Params for /api/tasks/:
-  ?project=<id>     Filter by project
-  ?status=todo|in_progress|review|done
-  ?priority=low|medium|high|critical
-  ?assigned_to=me   My tasks
-  ?overdue=true     Overdue tasks
+## 🔐 Authentication
 
-------------------------------------------------------------
-LOCAL SETUP
-------------------------------------------------------------
+* User Signup
+* User Login
+* JWT Access + Refresh Tokens
+* Role-based user permissions
+* Secure API authentication
 
-Requirements: Python 3.10+
+---
 
-1. Clone the repository:
-   git clone <your-repo-url>
-   cd taskmanager
+## 📁 Project Management
 
-2. Create virtual environment:
-   python -m venv venv
-   source venv/bin/activate       # Linux/Mac
-   venv\Scripts\activate          # Windows
+* Create projects
+* Edit project details
+* Delete projects
+* Project statuses:
 
-3. Install dependencies:
-   pip install -r backend/requirements.txt
+  * Active
+  * On Hold
+  * Completed
+  * Archived
+* Deadline management
+* Overdue detection
+* Team member management
+* Progress tracking
 
-4. Run setup script (creates DB + admin user):
-   bash setup.sh
+---
 
-   OR manually:
-   cd backend
-   python manage.py migrate
-   python manage.py createsuperuser
+## ✅ Task Management
 
-5. Start the server:
-   cd backend
-   python manage.py runserver
+* Full CRUD operations
+* Kanban Board:
 
-6. Open in browser:
-   http://localhost:8000
+  * To Do
+  * In Progress
+  * In Review
+  * Done
+* Task priorities:
 
-Demo Login:
-   Email:    admin@demo.com
-   Password: admin123
+  * Low
+  * Medium
+  * High
+  * Critical
+* Due dates
+* Task assignments
+* Comment threads
+* Sortable list view
 
-Django Admin: http://localhost:8000/admin/
+---
 
-------------------------------------------------------------
-RAILWAY DEPLOYMENT
-------------------------------------------------------------
+## 📊 Dashboard
 
-1. Push to GitHub
+* Live task metrics:
 
-2. Go to https://railway.app → New Project → Deploy from GitHub
+  * Total Tasks
+  * In Progress
+  * Completed
+  * Overdue
+  * High Priority
+  * Assigned to Me
+* Project progress bars
+* Recent projects overview
+* My tasks table
 
-3. Select your repository
+---
 
-4. Add environment variables in Railway dashboard:
-   SECRET_KEY=<generate a strong random string>
-   DEBUG=False
+# 👥 Role-Based Access Control
 
-5. Add PostgreSQL plugin from Railway dashboard
-   (DATABASE_URL will be auto-set)
+| Role            | Permissions             |
+| --------------- | ----------------------- |
+| Admin           | Full system control     |
+| Member          | Own projects only       |
+| Project Admin   | Manage members + tasks  |
+| Task Owner      | Full task updates       |
+| Assigned Member | Update task status only |
 
-6. In backend/core/settings.py, uncomment the PostgreSQL section:
-   import dj_database_url
-   DATABASE_URL = os.environ.get('DATABASE_URL')
-   if DATABASE_URL:
-       DATABASES = {'default': dj_database_url.config(default=DATABASE_URL)}
+---
 
-7. Railway auto-runs migrations and collectstatic via Procfile
+# 🌐 REST API Endpoints
 
-8. Create admin user after deploy (Railway shell):
-   python manage.py createsuperuser
+## Authentication APIs
 
-------------------------------------------------------------
-PROJECT STRUCTURE
-------------------------------------------------------------
+| Method | Endpoint                   | Description          |
+| ------ | -------------------------- | -------------------- |
+| POST   | `/api/auth/register/`      | Register user        |
+| POST   | `/api/auth/login/`         | Login user           |
+| GET    | `/api/auth/profile/`       | Current user profile |
+| GET    | `/api/auth/users/`         | All users            |
+| POST   | `/api/auth/token/refresh/` | Refresh token        |
 
+---
+
+## Project APIs
+
+| Method | Endpoint                                  | Description     |
+| ------ | ----------------------------------------- | --------------- |
+| GET    | `/api/projects/`                          | List projects   |
+| POST   | `/api/projects/`                          | Create project  |
+| GET    | `/api/projects/{id}/`                     | Project details |
+| PATCH  | `/api/projects/{id}/`                     | Update project  |
+| DELETE | `/api/projects/{id}/`                     | Delete project  |
+| POST   | `/api/projects/{id}/add-member/`          | Add member      |
+| DELETE | `/api/projects/{id}/remove-member/{uid}/` | Remove member   |
+| GET    | `/api/projects/{id}/members/`             | Project members |
+
+---
+
+## Task APIs
+
+| Method | Endpoint                    | Description     |
+| ------ | --------------------------- | --------------- |
+| GET    | `/api/tasks/`               | List tasks      |
+| POST   | `/api/tasks/`               | Create task     |
+| GET    | `/api/tasks/{id}/`          | Task detail     |
+| PATCH  | `/api/tasks/{id}/`          | Update task     |
+| DELETE | `/api/tasks/{id}/`          | Delete task     |
+| POST   | `/api/tasks/{id}/comments/` | Add comment     |
+| GET    | `/api/tasks/dashboard/`     | Dashboard stats |
+
+---
+
+## Task Query Filters
+
+```bash id="6nq3rw"
+?project=<id>
+?status=todo|in_progress|review|done
+?priority=low|medium|high|critical
+?assigned_to=me
+?overdue=true
+```
+
+---
+
+# 💻 Local Development Setup
+
+## Requirements
+
+* Python 3.10+
+* Git
+* VS Code (recommended)
+
+---
+
+## Step 1: Clone Repository
+
+```bash id="6p8vtx"
+git clone <your-repo-url>
+cd taskmanager
+```
+
+---
+
+## Step 2: Create Virtual Environment
+
+### Windows
+
+```bash id="1t9mzo"
+python -m venv venv
+venv\Scripts\activate
+```
+
+### Linux / Mac
+
+```bash id="ptw6hl"
+python3 -m venv venv
+source venv/bin/activate
+```
+
+---
+
+## Step 3: Install Dependencies
+
+```bash id="9h7vmp"
+pip install -r backend/requirements.txt
+```
+
+---
+
+## Step 4: Database Setup
+
+### Automatic
+
+```bash id="t2r9qx"
+bash setup.sh
+```
+
+### Manual
+
+```bash id="svd6tn"
+cd backend
+python manage.py migrate
+python manage.py createsuperuser
+```
+
+---
+
+## Step 5: Run Development Server
+
+```bash id="a5k8zr"
+python manage.py runserver
+```
+
+---
+
+## Step 6: Open Application
+
+```txt id="9q7vko"
+http://127.0.0.1:8000/
+```
+
+---
+
+# 🔑 Demo Credentials
+
+| Field    | Value                                   |
+| -------- | --------------------------------------- |
+| Email    | [admin@demo.com](mailto:admin@demo.com) |
+| Password | admin123                                |
+
+---
+
+# 🛡 Django Admin Panel
+
+```txt id="b4t8pr"
+http://127.0.0.1:8000/admin/
+```
+
+---
+
+# 🚂 Railway Deployment Guide
+
+## Deployment Steps
+
+### 1. Push project to GitHub
+
+```bash id="9x4qmu"
+git push origin main
+```
+
+---
+
+### 2. Create Railway Project
+
+* Go to Railway dashboard
+* Select **Deploy from GitHub**
+* Choose repository
+
+---
+
+### 3. Add Environment Variables
+
+```env id="bb7mpw"
+SECRET_KEY=your_secret_key
+DEBUG=False
+```
+
+---
+
+### 4. Add PostgreSQL Plugin
+
+Railway auto-generates:
+
+```env id="6y9zpt"
+DATABASE_URL
+```
+
+---
+
+### 5. Configure PostgreSQL in Django
+
+```python id="8v3nrx"
+import dj_database_url
+DATABASE_URL = os.environ.get('DATABASE_URL')
+
+if DATABASE_URL:
+    DATABASES = {
+        'default': dj_database_url.config(default=DATABASE_URL)
+    }
+```
+
+---
+
+### 6. Create Superuser
+
+```bash id="c2m8pv"
+python manage.py createsuperuser
+```
+
+---
+
+# 📂 Project Structure
+
+```txt id="k8m4zt"
 taskmanager/
 ├── backend/
-│   ├── core/               Django project config
-│   │   ├── settings.py
-│   │   ├── urls.py
-│   │   └── wsgi.py
-│   ├── accounts/           User auth app
-│   │   ├── models.py       Custom User model
-│   │   ├── serializers.py
-│   │   ├── views.py
-│   │   └── urls.py
-│   ├── projects/           Projects app
-│   │   ├── models.py       Project + ProjectMember
-│   │   ├── serializers.py
-│   │   ├── views.py
-│   │   └── urls.py
-│   ├── tasks/              Tasks app
-│   │   ├── models.py       Task + Comment
-│   │   ├── serializers.py
-│   │   ├── views.py
-│   │   └── urls.py
+│   ├── core/
+│   ├── accounts/
+│   ├── projects/
+│   ├── tasks/
 │   ├── manage.py
 │   └── requirements.txt
+│
 ├── frontend/
 │   ├── static/
-│   │   ├── css/style.css   Main dark-theme stylesheet
-│   │   └── js/api.js       Auth + fetch utilities
+│   │   ├── css/
+│   │   │   └── style.css
+│   │   └── js/
+│   │       └── api.js
+│   │
 │   └── templates/
 │       ├── index.html
 │       ├── login.html
@@ -185,50 +348,86 @@ taskmanager/
 │       ├── dashboard.html
 │       ├── projects.html
 │       └── project_detail.html
-├── Procfile                Railway process config
-├── railway.toml            Railway deployment config
-├── runtime.txt             Python version
-└── setup.sh                Local setup script
+│
+├── Procfile
+├── railway.toml
+├── runtime.txt
+└── setup.sh
+```
 
-------------------------------------------------------------
-DATABASE MODELS
-------------------------------------------------------------
+---
 
-User (accounts.User extends AbstractUser)
-  - email (unique, used as login)
-  - username
-  - role: admin | member
-  - avatar: emoji character
+# 🗄 Database Models
 
-Project (projects.Project)
-  - name, description, status, deadline
-  - owner → User (FK)
-  - members → User (M2M via ProjectMember)
-  - Computed: task_count, completed_task_count, progress %
+## 👤 User
 
-ProjectMember (projects.ProjectMember)
-  - project → Project (FK)
-  - user → User (FK)
-  - role: admin | member
+| Field    | Description  |
+| -------- | ------------ |
+| email    | Unique login |
+| username | Display name |
+| role     | admin/member |
+| avatar   | Emoji avatar |
 
-Task (tasks.Task)
-  - title, description
-  - status: todo | in_progress | review | done
-  - priority: low | medium | high | critical
-  - project → Project (FK)
-  - assigned_to → User (FK, nullable)
-  - created_by → User (FK)
-  - due_date, is_overdue (computed)
+---
 
-Comment (tasks.Comment)
-  - task → Task (FK)
-  - author → User (FK)
-  - content, created_at
+## 📁 Project
 
-------------------------------------------------------------
-AUTHOR
-------------------------------------------------------------
-Built with Django REST Framework + Vanilla JS
-Submitted for Ethara.ai Full-Stack Assessment
+| Field       | Description          |
+| ----------- | -------------------- |
+| name        | Project title        |
+| description | Details              |
+| status      | Active/Completed/etc |
+| deadline    | Due date             |
+| owner       | Project creator      |
+| members     | Team users           |
 
-============================================================
+---
+
+## 📌 Task
+
+| Field       | Description        |
+| ----------- | ------------------ |
+| title       | Task title         |
+| description | Details            |
+| status      | Workflow stage     |
+| priority    | Importance         |
+| project     | Linked project     |
+| assigned_to | Responsible member |
+| due_date    | Deadline           |
+
+---
+
+## 💬 Comment
+
+| Field      | Description |
+| ---------- | ----------- |
+| task       | Linked task |
+| author     | User        |
+| content    | Comment     |
+| created_at | Timestamp   |
+
+---
+
+# 🌟 Future Improvements
+
+* Real-time notifications
+* WebSocket collaboration
+* File attachments
+* Email reminders
+* Docker deployment
+* CI/CD pipelines
+* Analytics dashboards
+
+---
+
+# 👨‍💻 Author
+
+**Built with Django REST Framework + Vanilla JavaScript**
+
+
+
+---
+
+# 📜 License
+
+This project is for educational and assessment purposes.
